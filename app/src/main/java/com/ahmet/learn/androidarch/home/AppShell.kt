@@ -15,6 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.ahmet.learn.androidarch.udf.OfficialUdfCatalog
 
 /**
  * The shell navigates with plain state: which variant is open is a single
@@ -43,7 +44,7 @@ fun AppShell() {
 @Composable
 private fun VariantHost(variant: ArchitectureVariant) {
     when (variant) {
-        ArchitectureVariant.OfficialUdf -> VariantPlaceholder(variant)
+        ArchitectureVariant.OfficialUdf -> OfficialUdfCatalog()
         ArchitectureVariant.HandRolledMvi -> VariantPlaceholder(variant)
         ArchitectureVariant.PresenterAsComposable -> VariantPlaceholder(variant)
     }
