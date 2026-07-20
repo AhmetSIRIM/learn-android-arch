@@ -15,6 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.ahmet.learn.androidarch.mvi.HandRolledMviCatalog
 import com.ahmet.learn.androidarch.udf.OfficialUdfCatalog
 
 /**
@@ -45,7 +46,7 @@ fun AppShell() {
 private fun VariantHost(variant: ArchitectureVariant) {
     when (variant) {
         ArchitectureVariant.OfficialUdf -> OfficialUdfCatalog()
-        ArchitectureVariant.HandRolledMvi -> VariantPlaceholder(variant)
+        ArchitectureVariant.HandRolledMvi -> HandRolledMviCatalog()
         ArchitectureVariant.PresenterAsComposable -> VariantPlaceholder(variant)
     }
 }
