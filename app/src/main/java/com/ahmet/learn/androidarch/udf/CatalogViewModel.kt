@@ -60,6 +60,13 @@ class CatalogViewModel(
     private val retryTrigger = MutableStateFlow(0)
 
     /**
+     * The former Channel event, reduced to state. Held here (not in
+     * SavedStateHandle): a snackbar that dies with the process is
+     * acceptable loss, a snackbar that dies with a rotation was the bug.
+     */
+    private val favoriteSavedMessage = MutableStateFlow<String?>(null)
+
+    /**
      * Two combines with different jobs: the inner one restarts the search
      * pipeline only on debounced-query or retry changes; the outer one
      * stitches the LIVE query back in so the text field never lags a
@@ -68,8 +75,14 @@ class CatalogViewModel(
     val uiState: StateFlow<CatalogUiState> =
         combine(query.debounce(SearchDebounce), retryTrigger) { debouncedQuery, _ -> debouncedQuery }
             .flatMapLatest { debouncedQuery -> resultsFor(debouncedQuery) }
-            .combine(query) { results, liveQuery ->
-                CatalogUiState(query = liveQuery, results = results)
+            .let { results ->
+                combine(results, query, favoriteSavedMessage) { resultsValue, liveQuery, message ->
+                    CatalogUiState(
+                        query = liveQuery,
+                        results = resultsValue,
+                        favoriteSavedMessage = message,
+                    )
+                }
             }
             .stateIn(
                 scope = viewModelScope,
@@ -84,7 +97,20 @@ class CatalogViewModel(
     fun onFavoriteToggle(id: CatalogItemId) {
         // Fire and forget into the repository; the merged result comes back
         // through the use case flow, so state has exactly one door in.
-        viewModelScope.launch { repository.toggleFavorite(id) }
+        viewModelScope.launch {
+            repository.toggleFavorite(id)
+            favoriteSavedMessage.value = "Favorite saved"
+        }
+    }
+
+    /**
+     * The UI's half of the contract: it reports the message as shown and
+     * only then does the state let go of it. Without this acknowledgement
+     * the snackbar would re-show on every recomposition; with it, delivery
+     * is exactly once per toggle.
+     */
+    fun onFavoriteSavedMessageShown() {
+        favoriteSavedMessage.value = null
     }
 
     fun onRetry() {
