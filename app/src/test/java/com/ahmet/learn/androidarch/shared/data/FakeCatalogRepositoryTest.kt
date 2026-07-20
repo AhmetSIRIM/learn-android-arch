@@ -79,6 +79,17 @@ class FakeCatalogRepositoryTest {
     }
 
     @Test
+    fun `the poison query always fails, other queries succeed`() = runTest {
+        val repository = FakeCatalogRepository(catalog = listOf(guitar))
+        repository.poisonQuery = "fail"
+
+        shouldThrow<CatalogUnavailableException> { repository.searchCatalog("fail") }
+        shouldThrow<CatalogUnavailableException> { repository.searchCatalog("  FAIL ") }
+
+        repository.searchCatalog("gui") shouldBe listOf(guitar)
+    }
+
+    @Test
     fun `counts every search call, including failed ones`() = runTest {
         val repository = FakeCatalogRepository(catalog = listOf(guitar))
         repository.failuresRemaining = 1

@@ -41,6 +41,14 @@ class FakeCatalogRepository(
     var failuresRemaining: Int = 0
 
     /**
+     * A query that always fails (case-insensitive, trimmed). Unlike
+     * [failuresRemaining], this knob makes the error path reachable BY THE
+     * USER in the shipped app: type the poison word, watch retry and
+     * backoff play out. Null disables it.
+     */
+    var poisonQuery: String? = null
+
+    /**
      * Observation knob for debounce tests: rapid typing must collapse into
      * one search, and counting calls here is the only JVM-visible proof.
      * Counts failed calls too, so retry tests can assert attempt counts.
@@ -61,6 +69,9 @@ class FakeCatalogRepository(
             throw CatalogUnavailableException("Simulated catalog failure")
         }
         val trimmed = query.trim()
+        if (trimmed.equals(poisonQuery, ignoreCase = true)) {
+            throw CatalogUnavailableException("Simulated catalog failure")
+        }
         if (trimmed.isEmpty()) return catalog
         return catalog.filter { it.name.contains(trimmed, ignoreCase = true) }
     }
