@@ -1,7 +1,10 @@
 package com.ahmet.learn.androidarch.udf
 
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -75,9 +78,20 @@ private fun CatalogRoute(onItemSelected: (CatalogItemId) -> Unit) {
         )
     }
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    // ANTIPATTERN wiring half: the collector only exists while this
+    // composition is active. Any event fired outside that window (config
+    // change, backgrounded UI) is dropped before this collect ever sees it.
+    LaunchedEffect(viewModel) {
+        viewModel.events.collect {
+            snackbarHostState.showSnackbar("Favorite saved")
+        }
+    }
 
     CatalogScreen(
         uiState = uiState,
+        snackbarHostState = snackbarHostState,
         onQueryChange = viewModel::onQueryChange,
         onFavoriteToggle = viewModel::onFavoriteToggle,
         onRetry = viewModel::onRetry,

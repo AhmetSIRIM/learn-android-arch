@@ -10,6 +10,7 @@ import com.ahmet.learn.androidarch.shared.domain.ExponentialBackoff
 import com.ahmet.learn.androidarch.shared.domain.SearchCatalogUseCase
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -21,6 +22,7 @@ import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -60,6 +62,18 @@ class CatalogViewModel(
     private val retryTrigger = MutableStateFlow(0)
 
     /**
+     * ANTIPATTERN, kept deliberately for this chapter: one-off events out
+     * of the ViewModel through a Channel. trySend on a rendezvous channel
+     * silently drops the event when no collector is waiting, and "no
+     * collector" is not an edge case; it is every configuration change,
+     * every moment the UI is STOPPED under repeatOnLifecycle. The test
+     * suite demonstrates the loss. The official guidance reduces events
+     * into state instead; the next commit applies it.
+     */
+    private val _events = Channel<CatalogEvent>()
+    val events: Flow<CatalogEvent> = _events.receiveAsFlow()
+
+    /**
      * Two combines with different jobs: the inner one restarts the search
      * pipeline only on debounced-query or retry changes; the outer one
      * stitches the LIVE query back in so the text field never lags a
@@ -84,7 +98,10 @@ class CatalogViewModel(
     fun onFavoriteToggle(id: CatalogItemId) {
         // Fire and forget into the repository; the merged result comes back
         // through the use case flow, so state has exactly one door in.
-        viewModelScope.launch { repository.toggleFavorite(id) }
+        viewModelScope.launch {
+            repository.toggleFavorite(id)
+            _events.trySend(CatalogEvent.FavoriteSaved)
+        }
     }
 
     fun onRetry() {
