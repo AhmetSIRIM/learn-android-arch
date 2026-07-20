@@ -79,6 +79,17 @@ class FakeCatalogRepositoryTest {
     }
 
     @Test
+    fun `counts every search call, including failed ones`() = runTest {
+        val repository = FakeCatalogRepository(catalog = listOf(guitar))
+        repository.failuresRemaining = 1
+
+        shouldThrow<CatalogUnavailableException> { repository.searchCatalog("") }
+        repository.searchCatalog("")
+
+        repository.searchCallCount shouldBe 2
+    }
+
+    @Test
     fun `default catalog is non-empty with unique ids`() {
         InstrumentCatalog.items.shouldNotBeEmpty()
 

@@ -40,12 +40,21 @@ class FakeCatalogRepository(
     /** Each search consumes one failure while above zero, then recovery. */
     var failuresRemaining: Int = 0
 
+    /**
+     * Observation knob for debounce tests: rapid typing must collapse into
+     * one search, and counting calls here is the only JVM-visible proof.
+     * Counts failed calls too, so retry tests can assert attempt counts.
+     */
+    var searchCallCount: Int = 0
+        private set
+
     private val favoriteIds = MutableStateFlow(emptySet<CatalogItemId>())
 
     override suspend fun getCatalogItem(id: CatalogItemId): CatalogItem? =
         catalog.firstOrNull { it.id == id }
 
     override suspend fun searchCatalog(query: String): List<CatalogItem> {
+        searchCallCount++
         delay(searchDelay)
         if (failuresRemaining > 0) {
             failuresRemaining--
