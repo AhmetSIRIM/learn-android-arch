@@ -23,6 +23,14 @@ interface CatalogRepository {
      */
     suspend fun searchCatalog(query: String): List<CatalogItem>
 
+    /**
+     * Null when the id is unknown. Exists so detail screens re-fetch from
+     * the source of truth instead of carrying whole items through
+     * navigation arguments, which would fork the data into two copies that
+     * can disagree.
+     */
+    suspend fun getCatalogItem(id: CatalogItemId): CatalogItem?
+
     fun observeFavoriteIds(): Flow<Set<CatalogItemId>>
 
     suspend fun toggleFavorite(id: CatalogItemId)

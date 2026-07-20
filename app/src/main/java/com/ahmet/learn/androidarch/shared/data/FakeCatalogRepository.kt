@@ -42,6 +42,9 @@ class FakeCatalogRepository(
 
     private val favoriteIds = MutableStateFlow(emptySet<CatalogItemId>())
 
+    override suspend fun getCatalogItem(id: CatalogItemId): CatalogItem? =
+        catalog.firstOrNull { it.id == id }
+
     override suspend fun searchCatalog(query: String): List<CatalogItem> {
         delay(searchDelay)
         if (failuresRemaining > 0) {

@@ -60,6 +60,14 @@ class FakeCatalogRepositoryTest {
     }
 
     @Test
+    fun `getCatalogItem returns the item for a known id, null otherwise`() = runTest {
+        val repository = FakeCatalogRepository(catalog = listOf(guitar, cello))
+
+        repository.getCatalogItem(guitar.id) shouldBe guitar
+        repository.getCatalogItem(CatalogItemId("theremin")) shouldBe null
+    }
+
+    @Test
     fun `toggleFavorite adds the id, a second toggle removes it`() = runTest {
         val repository = FakeCatalogRepository(catalog = listOf(guitar))
 

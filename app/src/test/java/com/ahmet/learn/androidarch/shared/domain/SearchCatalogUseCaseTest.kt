@@ -118,6 +118,10 @@ private class StubCatalogRepository(
         return searchResults
     }
 
+    override suspend fun getCatalogItem(id: CatalogItemId): CatalogItem? {
+        error("not stubbed: the search use case never looks up single items")
+    }
+
     override fun observeFavoriteIds(): Flow<Set<CatalogItemId>> = favoriteIds
 
     override suspend fun toggleFavorite(id: CatalogItemId) {
