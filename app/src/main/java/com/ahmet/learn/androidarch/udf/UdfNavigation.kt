@@ -80,12 +80,14 @@ private fun CatalogRoute(onItemSelected: (CatalogItemId) -> Unit) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
 
-    // ANTIPATTERN wiring half: the collector only exists while this
-    // composition is active. Any event fired outside that window (config
-    // change, backgrounded UI) is dropped before this collect ever sees it.
-    LaunchedEffect(viewModel) {
-        viewModel.events.collect {
-            snackbarHostState.showSnackbar("Favorite saved")
+    // State-based delivery: the message is read from state, shown, then
+    // acknowledged back to the ViewModel. If composition dies between
+    // toggle and show, the message is still in state when the next
+    // composition subscribes; nothing to lose because nothing fired.
+    uiState.favoriteSavedMessage?.let { message ->
+        LaunchedEffect(message) {
+            snackbarHostState.showSnackbar(message)
+            viewModel.onFavoriteSavedMessageShown()
         }
     }
 

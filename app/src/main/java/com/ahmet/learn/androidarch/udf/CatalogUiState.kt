@@ -12,6 +12,14 @@ import com.ahmet.learn.androidarch.shared.domain.CatalogEntry
 data class CatalogUiState(
     val query: String,
     val results: CatalogResults,
+    /**
+     * The one-off "event" reduced to state, per the official events
+     * guidance: a value that waits until the UI confirms it was shown
+     * (onFavoriteSavedMessageShown), instead of a signal that fires and is
+     * lost if nobody is listening. Delivery becomes a property of the
+     * state, testable on the JVM.
+     */
+    val favoriteSavedMessage: String? = null,
 )
 
 sealed interface CatalogResults {

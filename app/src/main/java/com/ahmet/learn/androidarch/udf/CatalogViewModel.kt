@@ -10,7 +10,6 @@ import com.ahmet.learn.androidarch.shared.domain.ExponentialBackoff
 import com.ahmet.learn.androidarch.shared.domain.SearchCatalogUseCase
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
-import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,7 +21,6 @@ import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
-import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -62,16 +60,11 @@ class CatalogViewModel(
     private val retryTrigger = MutableStateFlow(0)
 
     /**
-     * ANTIPATTERN, kept deliberately for this chapter: one-off events out
-     * of the ViewModel through a Channel. trySend on a rendezvous channel
-     * silently drops the event when no collector is waiting, and "no
-     * collector" is not an edge case; it is every configuration change,
-     * every moment the UI is STOPPED under repeatOnLifecycle. The test
-     * suite demonstrates the loss. The official guidance reduces events
-     * into state instead; the next commit applies it.
+     * The former Channel event, reduced to state. Held here (not in
+     * SavedStateHandle): a snackbar that dies with the process is
+     * acceptable loss, a snackbar that dies with a rotation was the bug.
      */
-    private val _events = Channel<CatalogEvent>()
-    val events: Flow<CatalogEvent> = _events.receiveAsFlow()
+    private val favoriteSavedMessage = MutableStateFlow<String?>(null)
 
     /**
      * Two combines with different jobs: the inner one restarts the search
@@ -82,8 +75,14 @@ class CatalogViewModel(
     val uiState: StateFlow<CatalogUiState> =
         combine(query.debounce(SearchDebounce), retryTrigger) { debouncedQuery, _ -> debouncedQuery }
             .flatMapLatest { debouncedQuery -> resultsFor(debouncedQuery) }
-            .combine(query) { results, liveQuery ->
-                CatalogUiState(query = liveQuery, results = results)
+            .let { results ->
+                combine(results, query, favoriteSavedMessage) { resultsValue, liveQuery, message ->
+                    CatalogUiState(
+                        query = liveQuery,
+                        results = resultsValue,
+                        favoriteSavedMessage = message,
+                    )
+                }
             }
             .stateIn(
                 scope = viewModelScope,
@@ -100,8 +99,18 @@ class CatalogViewModel(
         // through the use case flow, so state has exactly one door in.
         viewModelScope.launch {
             repository.toggleFavorite(id)
-            _events.trySend(CatalogEvent.FavoriteSaved)
+            favoriteSavedMessage.value = "Favorite saved"
         }
+    }
+
+    /**
+     * The UI's half of the contract: it reports the message as shown and
+     * only then does the state let go of it. Without this acknowledgement
+     * the snackbar would re-show on every recomposition; with it, delivery
+     * is exactly once per toggle.
+     */
+    fun onFavoriteSavedMessageShown() {
+        favoriteSavedMessage.value = null
     }
 
     fun onRetry() {
