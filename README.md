@@ -41,9 +41,25 @@ Read the PRs like chapters, each stacked on the previous one:
 
 | Decision | Chosen | Alternative | Why |
 |---|---|---|---|
-| TODO | filled in as the milestones land | | |
+| Module structure | single :app, packages per variant | multi-module | the lesson is presentation architecture; module graphs would dilute the diff |
+| Test stack | JUnit 5 + Kotest assertions, JVM only | instrumented + Compose UI tests | UI tests are JUnit4-bound in current tooling; every state holder is JVM-testable instead |
+| Data source | Fake repository with delay/failure knobs | real backend | deterministic loading, error, and retry states in both tests and the running app |
+| Merge/order rule | in SearchCatalogUseCase | in each ViewModel | one business rule, three consumers; this is where a use case earns its keep |
+| Debounce | per variant, in presentation | in the use case | reaction-to-typing is a UI concern; each variant shows its own idiom for time |
+| One-off events | reduced into state (all variants) | Channel/SharedFlow events | milestone 3 demonstrates the dropped-event failure empirically, then fixes it |
+| Navigation | Nav3 in Variant A, state-driven in B and C | one shared approach | the asymmetry is the lesson; see docs/comparison.md |
+| DI | hand-wired AppGraph object | Hilt | two lines of wiring; a framework would hide what it automates |
+| Molecule core | hand-rolled (~100 lines) | app.cash.molecule | seeing the Recomposer, frame clock, and snapshot system is the point of Variant C |
+
+The full analysis, with per-variant test counts and LOC against the shared
+checklist, lives in [docs/comparison.md](docs/comparison.md).
 
 ## References
 
 - [Android architecture guide](https://developer.android.com/topic/architecture)
+- [UI events (official guidance)](https://developer.android.com/topic/architecture/ui-layer/events)
+- [ViewModel one-off event antipatterns (Manuel Vivo)](https://medium.com/androiddevelopers/viewmodel-one-off-event-antipatterns-16a1da869b95)
+- [Navigation 3](https://developer.android.com/guide/navigation/navigation-3)
+- [Molecule](https://github.com/cashapp/molecule)
+- [Now in Android](https://github.com/android/nowinandroid)
 - [build-your-own-x](https://github.com/codecrafters-io/build-your-own-x)
