@@ -2,6 +2,7 @@ package com.ahmet.learn.androidarch.shared.domain
 
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -20,6 +21,7 @@ import org.junit.jupiter.api.Test
  * rather than the FakeCatalogRepository so these tests exercise only the use
  * case's own logic, never the fake's filtering.
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 class SearchCatalogUseCaseTest {
 
     private val cello = instrument("cello", "Cello")

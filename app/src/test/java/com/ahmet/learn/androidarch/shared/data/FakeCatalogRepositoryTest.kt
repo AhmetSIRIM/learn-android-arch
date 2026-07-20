@@ -6,6 +6,7 @@ import com.ahmet.learn.androidarch.shared.domain.CatalogUnavailableException
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Test
@@ -18,6 +19,7 @@ import kotlin.time.Duration.Companion.seconds
  * dependency. Delay tests run on virtual time (runTest), so a two-second
  * simulated latency costs no wall-clock time.
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 class FakeCatalogRepositoryTest {
 
     private val guitar = instrument("guitar", "Guitar")
